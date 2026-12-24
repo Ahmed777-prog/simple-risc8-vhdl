@@ -6,11 +6,7 @@
 
 *ELE 241 — Computer Architecture · Benha Faculty of Engineering · Benha University (2026/2027)*
 
-![VHDL](https://img.shields.io/badge/HDL-IEEE%20VHDL%2093%2F2008-D4AF37?style=for-the-badge&labelColor=0C0E13)
-![ModelSim](https://img.shields.io/badge/Simulator-ModelSim%20%2F%20QuestaSim-D4AF37?style=for-the-badge&labelColor=0C0E13)
-![ISA](https://img.shields.io/badge/ISA-16--bit%20Fixed%20%7C%2010%20Ops-D4AF37?style=for-the-badge&labelColor=0C0E13)
-![Memory](https://img.shields.io/badge/Memory-256x16%20Unified%20RAM-D4AF37?style=for-the-badge&labelColor=0C0E13)
-![License](https://img.shields.io/badge/License-MIT-34D399?style=for-the-badge&labelColor=0C0E13)
+`IEEE VHDL 93/2008` · `ModelSim / QuestaSim` · `16-bit ISA (10 Ops)` · `256x16 Unified RAM` · `MIT License`
 
 </div>
 
