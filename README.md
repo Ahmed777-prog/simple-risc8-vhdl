@@ -1,12 +1,23 @@
 <div align="center">
 
-# Simple 8-bit RISC Processor (`simple_risc8`)
+![simple_risc8 — Synthesizable 8-bit Multicycle RISC Processor in VHDL](docs/figures/banner.png)
 
-**Synthesizable VHDL RTL Implementation, Multicycle Control FSM & Self-Checking Verification**
+<p>
+  <img src="docs/figures/badge_vhdl.svg" alt="HDL: IEEE VHDL 93/2008" />
+  <img src="docs/figures/badge_modelsim.svg" alt="Simulator: ModelSim / Questa" />
+  <img src="docs/figures/badge_isa.svg" alt="ISA: 16-bit Fixed · 10 Ops" />
+  <img src="docs/figures/badge_memory.svg" alt="Memory: 256x16 Unified RAM" />
+  <img src="docs/figures/badge_license.svg" alt="License: MIT" />
+</p>
 
-*ELE 241 — Computer Architecture · Benha Faculty of Engineering · Benha University (2026/2027)*
-
-`IEEE VHDL 93/2008` · `ModelSim / QuestaSim` · `16-bit ISA (10 Ops)` · `256x16 Unified RAM` · `MIT License`
+<p>
+  <a href="#overview">Overview</a> ·
+  <a href="#architecture--control-fsm">Architecture</a> ·
+  <a href="#instruction-set-architecture-isa">ISA</a> ·
+  <a href="#mandatory-demonstration-program--verification">Verification</a> ·
+  <a href="#how-to-run-in-modelsim">Run in ModelSim</a> ·
+  <a href="#contributors">Contributors</a>
+</p>
 
 </div>
 
@@ -15,6 +26,9 @@
 ## Overview
 
 `simple_risc8` is a synthesizable, 8-bit accumulator-based, multicycle stored-program RISC processor built around a unified Von Neumann `256 × 16-bit` word-addressed memory. Every active instruction executes deterministically in **3 clock cycles** (`S_FETCH → S_DECODE → S_EXECUTE`), while `HLT` locks the processor in `S_HALT` with all architectural write enables disabled until active-low reset (`rst_n = '0'`).
+
+> [!NOTE]
+> **Quick Summary:** Verified end-to-end in ModelSim across **3 testbenches** (`tb_common_prog`, `tb_unit_modules`, and the 5-suite `tb_selfcheck`) with **zero failures**. Full port tables live in [`docs/module_interfaces.md`](docs/module_interfaces.md), and the 14-slide defense deck is in [`docs/ELE241_Simple_RISC8_Presentation.pptx`](docs/ELE241_Simple_RISC8_Presentation.pptx).
 
 ### Key Specifications
 
@@ -44,9 +58,12 @@ The design is cleanly partitioned into five synthesizable submodules under `simp
 - **`S_FETCH` (Cycle 1):** Routes `PC` to memory, latches the 16-bit instruction `M[PC]` into `IR`, and increments `PC <= PC + 1`.
 - **`S_DECODE` (Cycle 2):** Decodes `IR[15:12]`, drives `IR[7:0]` onto `mem_addr`, and latches `M[a][7:0]` into `MDR` for memory-read instructions.
 - **`S_EXECUTE` (Cycle 3):** Updates `AC` and `Z` (6 instructions only), writes `x"00" & AC` on `STA`, loads `PC <= IR[7:0]` on `JMP` or taken `JZ` (`Z = 1`), or enters `S_HALT` on `HLT`.
-- **`S_HALT` (Locked):** Asserts `halted = '1'` and forces all register and memory write enables to `'0'` until `rst_n = '0'`. Because `HLT` at `0x17` increments `PC` during `S_FETCH`, `pc_out` freezes cleanly at `0x18`.
+- **`S_HALT` (Locked):** Asserts `halted = '1'` and forces all register and memory write enables to `'0'` until `rst_n = '0'`.
 
-> Full port-by-port specifications (direction, width, connected modules, and timing) are documented in [`docs/module_interfaces.md`](docs/module_interfaces.md), and the 14-slide presentation is available at [`docs/ELE241_Simple_RISC8_Presentation.pptx`](docs/ELE241_Simple_RISC8_Presentation.pptx).
+> [!IMPORTANT]
+> **Two key design notes for review & synthesis:**
+> 1. **Why `pc_out` freezes at `0x18`:** `HLT` sits at `0x17`. During `S_FETCH`, `PC` increments unconditionally to `0x18` while latching `0xF000` into `IR`, then `S_EXECUTE` locks into `S_HALT` without changing `PC`.
+> 2. **Synthesizable top-level ports:** Testbench RAM reloading (`sim_tb_mem_load`, `sim_tb_mem_data`, `sim_tb_mem_view`) lives inside `-- synthesis translate_off` / `translate_on` blocks so `simple_risc8` keeps only the exact 6 required external ports.
 
 ---
 
@@ -73,7 +90,7 @@ The design is cleanly partitioned into five synthesizable submodules under `simp
 
 ## Mandatory Demonstration Program & Verification
 
-The common program at `0x00–0x17` sums five fixed inputs (`03, 07, 02, 09, 04` at `E0–E4`), masks the lower nibble with `000F` (`F7`), counts repeated subtractions of `5` (`F5`) down to zero, combines sum and masked value using `OR`, and halts at `0x17`.
+The mandatory program at `0x00–0x17` sums five fixed inputs (`03, 07, 02, 09, 04` at `E0–E4`), masks the lower nibble with `000F` (`F7`), counts repeated subtractions of `5` (`F5`) down to zero, combines sum and masked value using `OR`, and halts at `0x17`.
 
 | Location / Port | Purpose | Expected | Verified | Status |
 | :--- | :--- | :---: | :---: | :---: |
@@ -85,6 +102,55 @@ The common program at `0x00–0x17` sums five fixed inputs (`03, 07, 02, 09, 04`
 | `ac_out` / `z_out` | Final accumulator & zero flag | `0x19` / `0` | `0x19` / `0` | PASS |
 | `pc_out` / `halted` | Frozen post-HLT state | `0x18` / `1` | `0x18` / `1` | PASS |
 | `JZ` outcomes | Not-taken / Taken | `5` / `1` | `5` / `1` | PASS |
+
+<details>
+<summary><b>Click to expand: Full Mandatory Program & Data Memory Image (<code>C_MANDATORY_MEM</code> in <code>rtl/risc8_pkg.vhd</code>)</b></summary>
+
+<br/>
+
+| Addr | Hex Word | Mnemonic / Purpose |
+| :---: | :---: | :--- |
+| `0x00` | `0x10E0` | LDA E0 |
+| `0x01` | `0x30E1` | ADD E1 |
+| `0x02` | `0x30E2` | ADD E2 |
+| `0x03` | `0x30E3` | ADD E3 |
+| `0x04` | `0x30E4` | ADD E4 |
+| `0x05` | `0x20F0` | STA F0 ; sum |
+| `0x06` | `0x50F7` | AND F7 ; mask |
+| `0x07` | `0x20F2` | STA F2 ; masked sum |
+| `0x08` | `0x10F0` | LDA F0 |
+| `0x09` | `0x20F3` | STA F3 ; remaining |
+| `0x0A` | `0x0000` | LDI 00 |
+| `0x0B` | `0x20F1` | STA F1 ; count |
+| `0x0C` | `0x10F3` | LDA F3 ; loop |
+| `0x0D` | `0x8014` | JZ  14 ; exit when zero |
+| `0x0E` | `0x40F5` | SUB F5 |
+| `0x0F` | `0x20F3` | STA F3 |
+| `0x10` | `0x10F1` | LDA F1 |
+| `0x11` | `0x30F6` | ADD F6 |
+| `0x12` | `0x20F1` | STA F1 |
+| `0x13` | `0x700C` | JMP 0C |
+| `0x14` | `0x10F0` | LDA F0 |
+| `0x15` | `0x60F2` | OR  F2 |
+| `0x16` | `0x20F4` | STA F4 |
+| `0x17` | `0xF000` | HLT |
+| `0xE0` | `0x0003` | Input #1 (`3`) |
+| `0xE1` | `0x0007` | Input #2 (`7`) |
+| `0xE2` | `0x0002` | Input #3 (`2`) |
+| `0xE3` | `0x0009` | Input #4 (`9`) |
+| `0xE4` | `0x0004` | Input #5 (`4`) |
+| `0xF0` | `0x0000` | Output — 8-bit sum (init `0`) |
+| `0xF1` | `0x0000` | Output — Loop count (init `0`) |
+| `0xF2` | `0x0000` | Output — Lower-nibble mask (init `0`) |
+| `0xF3` | `0x0000` | Working — Remaining value (init `0`) |
+| `0xF4` | `0x0000` | Output — `F0 OR F2` result (init `0`) |
+| `0xF5` | `0x0005` | Subtraction constant |
+| `0xF6` | `0x0001` | Increment constant |
+| `0xF7` | `0x000F` | Lower-nibble mask |
+
+*(All remaining addresses default to `0x0000`.)*
+
+</details>
 
 ### Execution Trajectory & Cycle Distribution
 
@@ -138,7 +204,7 @@ simple-risc8-vhdl/
 ├── docs/
 │   ├── module_interfaces.md   # Complete port/interface tables for all 6 entities
 │   ├── ELE241_Simple_RISC8_Presentation.pptx
-│   └── figures/               # Architecture, FSM, memory map, analytics & ModelSim captures
+│   └── figures/               # Banner, local SVG badges, diagrams, analytics & ModelSim captures
 ├── .gitignore
 ├── LICENSE
 └── README.md
@@ -173,10 +239,10 @@ vsim -c -do "do sim/run_selfcheck.do; quit -f"
 
 | Team Member | GitHub | Focus Areas |
 | :--- | :---: | :--- |
-| **Ahmed Akram Abdelhamid** | [@Ahmed777-prog](https://github.com/Ahmed777-prog) | Unified memory (`memory`), datapath registers (`datapath_regs`), ALU (`alu`), memory initialization & ModelSim verification |
-| **Alsaeed Hassan Alsaeed** | [@AlsaeedHasan](https://github.com/AlsaeedHasan) | Repository setup, ISA package (`risc8_pkg`), instruction decoder (`decoder`), control FSM (`control_fsm`) & top-level integration |
+| **Ahmed Akram Abdelhamid** | [@Ahmed777-prog](https://github.com/Ahmed777-prog) | Repository setup, unified memory (`memory`), datapath registers (`datapath_regs`), ALU (`alu`), memory initialization & ModelSim verification |
+| **Alsaeed Hassan Alsaeed** | [@AlsaeedHasan](https://github.com/AlsaeedHasan) | ISA package (`risc8_pkg`), instruction decoder (`decoder`), control FSM (`control_fsm`) & top-level integration |
 
-**Course Instructor:** Dr. Hatem Zakaria — Benha Faculty of Engineering, Benha University.
+**Course Instructor:** Dr. Hatem Zakaria — Benha Faculty of Engineering, Benha University (First Semester 2026/2027).
 
 ---
 

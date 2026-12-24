@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="188" height="28" viewBox="0 0 188 28" role="img" aria-label="HDL: IEEE VHDL 93/2008">
+  <defs>
+    <clipPath id="r"><rect width="188" height="28" rx="5"/></clipPath>
+  </defs>
+  <g clip-path="url(#r)">
+    <rect width="44" height="28" fill="#0C0E13"/>
+    <rect x="44" width="144" height="28" fill="#D4AF37"/>
+  </g>
+  <rect x="0.5" y="0.5" width="187" height="27" rx="4.5" fill="none" stroke="#D4AF37" stroke-width="1"/>
+  <g font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="11" font-weight="700" text-anchor="middle" dominant-baseline="central">
+    <text x="22.0" y="14.0" fill="#F5D77F" letter-spacing="0.4">HDL</text>
+    <text x="116.0" y="14.0" fill="#0C0E13">IEEE VHDL 93/2008</text>
+  </g>
+</svg>
