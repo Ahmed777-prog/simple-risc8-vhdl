@@ -11,12 +11,11 @@
 </p>
 
 <p>
-  <a href="#overview">Overview</a> ·
-  <a href="#architecture--control-fsm">Architecture</a> ·
-  <a href="#instruction-set-architecture-isa">ISA</a> ·
-  <a href="#mandatory-demonstration-program--verification">Verification</a> ·
-  <a href="#how-to-run-in-modelsim">Run in ModelSim</a> ·
-  <a href="#contributors">Contributors</a>
+  <img src="docs/figures/badge_vhdl.svg" alt="HDL: IEEE VHDL 93/2008" height="22" />
+  <img src="docs/figures/badge_modelsim.svg" alt="Simulator: ModelSim / Questa" height="22" />
+  <img src="docs/figures/badge_isa.svg" alt="ISA: 16-bit Fixed · 10 Ops" height="22" />
+  <img src="docs/figures/badge_memory.svg" alt="Memory: 256x16 Unified RAM" height="22" />
+  <img src="docs/figures/badge_license.svg" alt="License: MIT" height="22" />
 </p>
 
 </div>
